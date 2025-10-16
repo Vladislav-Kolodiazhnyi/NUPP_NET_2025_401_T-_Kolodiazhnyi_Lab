@@ -1,81 +1,110 @@
 ﻿using System;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using RpgWorld.Common;
 
 class Program
 {
-    static void Main()
+    static async Task Main()
     {
         Console.OutputEncoding = Encoding.UTF8;
         Console.InputEncoding = Encoding.UTF8;
 
-        Console.WriteLine("Створюємо CRUD-сервіси для воїнів та магів...");
-        var warriorService = new GenericCrudService<Warrior>();
-        var mageService = new GenericCrudService<Mage>();
+        var warriorService = new GenericCrudServiceAsync<Warrior>();
+        var mageService = new GenericCrudServiceAsync<Mage>();
 
-        Console.WriteLine("\nСтворюємо персонажів...");
-        var w1 = new Warrior("Arthas", 5, 100, 20, "Sword");
-        var w2 = new Warrior("Grom", 3, 80, 18, "Axe");
+        int totalWarriors = 1000;
+        int totalMages = 1000;
 
-        var m1 = new Mage("Jaina", 4, 70, 100, "Frostbolt");
-        var m2 = new Mage("Medivh", 6, 90, 150, "Arcane Blast");
+        object warriorLock = new object();
+        SemaphoreSlim mageSemaphore = new SemaphoreSlim(5); // максимум 5 потоків одночасно
+        AutoResetEvent warriorsDone = new AutoResetEvent(false);
+        AutoResetEvent magesDone = new AutoResetEvent(false);
 
-        // підписка на подію
-        Console.WriteLine("\nПідписуємося на подію зміни здоров’я для Arthas...");
-        w1.OnHealthChanged += (sender, newHealth) =>
+        Console.WriteLine("Створення об’єктів у паралельних потоках");
+
+        // Паралельне створення воїнів із lock і Monitor
+        Task warriorTask = Task.Run(() =>
         {
-            Console.WriteLine($"Подія: {sender.Name} тепер має {newHealth} HP");
-        };
+            Parallel.For(0, totalWarriors, i =>
+            {
+                var w = Warrior.CreateNew();
 
-        Console.WriteLine("\nДодаємо воїнів у сервіс...");
-        warriorService.Create(w1);
-        warriorService.Create(w2);
+                // Використання lock
+                lock (warriorLock)
+                {
+                    warriorService.CreateAsync(w).Wait();
+                }
 
-        Console.WriteLine("Додаємо магів у сервіс...");
-        mageService.Create(m1);
-        mageService.Create(m2);
+                // Демонстрація Monitor (альтернатива lock)
+                bool lockTaken = false;
+                try
+                {
+                    Monitor.Enter(warriorLock, ref lockTaken);
+                    // тут можна робити додаткові операції з колекцією
+                }
+                finally
+                {
+                    if (lockTaken)
+                        Monitor.Exit(warriorLock);
+                }
+            });
 
-        Console.WriteLine("\nВиводимо всіх воїнів:");
-        foreach (var w in warriorService.ReadAll())
-            Console.WriteLine(w.GetInfo());
+            warriorsDone.Set(); // сигнал завершення
+        });
 
-        Console.WriteLine("\nВиводимо всіх магів:");
-        foreach (var m in mageService.ReadAll())
-            Console.WriteLine(m.GetInfo());
+        // Паралельне створення магів із SemaphoreSlim
+        Task mageTask = Task.Run(() =>
+        {
+            Parallel.For(0, totalMages, async i =>
+            {
+                await mageSemaphore.WaitAsync();
+                try
+                {
+                    var m = Mage.CreateNew();
+                    await mageService.CreateAsync(m);
+                }
+                finally
+                {
+                    mageSemaphore.Release();
+                }
+            });
 
-        Console.WriteLine("\nОновлюємо рівень Arthas...");
-        w1.Level = 6;
-        warriorService.Update(w1);
-        Console.WriteLine($"Оновлений воїн:\n{warriorService.Read(w1.Id).GetInfo()}");
+            magesDone.Set(); // сигнал завершення
+        });
 
-        Console.WriteLine("\nВидаляємо мага Medivh...");
-        mageService.Remove(m2);
-        Console.WriteLine("Маги після видалення:");
-        foreach (var m in mageService.ReadAll())
-            Console.WriteLine(m.GetInfo());
+        // Чекаємо завершення обох потоків
+        WaitHandle.WaitAll(new WaitHandle[] { warriorsDone, magesDone });
 
-        Console.WriteLine("\nВикликаємо методи персонажів...");
-        Console.WriteLine($"{w1.Name} атакує: {w1.Attack()}");
-        Console.WriteLine(m1.CastSpell());
-        Console.WriteLine($"Чи живий {w1.Name}? {w1.IsAlive()}");
+        Console.WriteLine("Створення об’єктів завершено.\n");
 
-        // серіалізація
-        string filePath = "warriors.json";
-        Console.WriteLine($"\nЗберігаємо воїнів у файл: {filePath}");
-        warriorService.Save(filePath);
+        // Обчислення статистики
+        var allWarriors = (await warriorService.ReadAllAsync()).ToList();
+        var allMages = (await mageService.ReadAllAsync()).ToList();
 
-        Console.WriteLine("\nОчищаємо сервіс воїнів...");
-        warriorService = new GenericCrudService<Warrior>();
-        Console.WriteLine($"Кількість після очистки: {warriorService.ReadAll().Count()}");
+        Console.WriteLine("Статистика Warriors");
+        Console.WriteLine($"Min Level: {allWarriors.Min(w => w.Level)}, Max Level: {allWarriors.Max(w => w.Level)}, Avg Level: {allWarriors.Average(w => w.Level):F2}");
+        Console.WriteLine($"Min Health: {allWarriors.Min(w => w.Health)}, Max Health: {allWarriors.Max(w => w.Health)}, Avg Health: {allWarriors.Average(w => w.Health):F2}");
+        Console.WriteLine($"Min Strength: {allWarriors.Min(w => w.Strength)}, Max Strength: {allWarriors.Max(w => w.Strength)}, Avg Strength: {allWarriors.Average(w => w.Strength):F2}");
 
-        Console.WriteLine("\nЗавантажуємо воїнів із файлу...");
-        warriorService.Load(filePath);
+        Console.WriteLine("\nСтатистика Mages");
+        Console.WriteLine($"Min Level: {allMages.Min(m => m.Level)}, Max Level: {allMages.Max(m => m.Level)}, Avg Level: {allMages.Average(m => m.Level):F2}");
+        Console.WriteLine($"Min Health: {allMages.Min(m => m.Health)}, Max Health: {allMages.Max(m => m.Health)}, Avg Health: {allMages.Average(m => m.Health):F2}");
+        Console.WriteLine($"Min Mana: {allMages.Min(m => m.Mana)}, Max Mana: {allMages.Max(m => m.Mana)}, Avg Mana: {allMages.Average(m => m.Mana):F2}");
 
-        Console.WriteLine("\nВоїни після завантаження:");
-        foreach (var w in warriorService.ReadAll())
-            Console.WriteLine(w.GetInfo());
+        // Асинхронне збереження у JSON
+        string warriorFile = "warriors.json";
+        string mageFile = "mages.json";
 
-        Console.WriteLine("\nРобота завершена.");
+        Console.WriteLine("\nЗбереження у файли");
+        bool warriorSaved = await warriorService.SaveAsync(warriorFile);
+        bool mageSaved = await mageService.SaveAsync(mageFile);
+
+        Console.WriteLine(warriorSaved ? $"Warriors збережено до {warriorFile}" : "Помилка збереження Warriors");
+        Console.WriteLine(mageSaved ? $"Mages збережено до {mageFile}" : "Помилка збереження Mages");
+
+        Console.WriteLine("\nЗавершення програми");
     }
 }

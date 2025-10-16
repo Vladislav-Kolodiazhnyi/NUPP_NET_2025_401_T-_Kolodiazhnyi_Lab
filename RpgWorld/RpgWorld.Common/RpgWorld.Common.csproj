@@ -75,7 +75,9 @@
     <Compile Include="Character.cs" />
     <Compile Include="CharacterExtensions.cs" />
     <Compile Include="GenericCrudService.cs" />
+    <Compile Include="GenericCrudServiceAsync.cs" />
     <Compile Include="ICrudService.cs" />
+    <Compile Include="ICrudServiceAsync.cs" />
     <Compile Include="Item.cs" />
     <Compile Include="Mage.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
