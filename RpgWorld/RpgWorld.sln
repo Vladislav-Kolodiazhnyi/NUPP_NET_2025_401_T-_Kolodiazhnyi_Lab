@@ -13,6 +13,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Console", "RpgWorl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Nosql", "RpgWorld.Nosql\RpgWorld.Nosql.csproj", "{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.REST", "RpgWorld.REST\RpgWorld.REST.csproj", "{03C8A34F-56EB-42D7-A868-396DD8558F15}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.MVC", "RpgWorld.MVC\RpgWorld.MVC.csproj", "{A10E1478-BCBF-4309-8B89-7DA1E00A4122}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,6 +43,14 @@ Global
 		{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{03C8A34F-56EB-42D7-A868-396DD8558F15}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03C8A34F-56EB-42D7-A868-396DD8558F15}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03C8A34F-56EB-42D7-A868-396DD8558F15}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03C8A34F-56EB-42D7-A868-396DD8558F15}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A10E1478-BCBF-4309-8B89-7DA1E00A4122}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A10E1478-BCBF-4309-8B89-7DA1E00A4122}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A10E1478-BCBF-4309-8B89-7DA1E00A4122}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A10E1478-BCBF-4309-8B89-7DA1E00A4122}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
