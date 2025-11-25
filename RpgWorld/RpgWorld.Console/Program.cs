@@ -1,110 +1,165 @@
-﻿using System;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using RpgWorld.Common;
+﻿using Microsoft.EntityFrameworkCore;
+using RpgWorld.Infrastructure.Data;
+using RpgWorld.Infrastructure.Models;
+using RpgWorld.Infrastructure.Repositories;
+using RpgWorld.Infrastructure.Services;
 
-class Program
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+var options = new DbContextOptionsBuilder<RpgWorldContext>()
+    .UseSqlite("Data Source=RpgWorld.db")
+    .Options;
+
+using var context = new RpgWorldContext(options);
+
+// Ініціалізація сервісів
+var weaponService = new CrudServiceAsync<WeaponModel>(new Repository<WeaponModel>(context));
+var warriorService = new CrudServiceAsync<WarriorModel>(new Repository<WarriorModel>(context));
+var mageService = new CrudServiceAsync<MageModel>(new Repository<MageModel>(context));
+var inventoryService = new CrudServiceAsync<InventoryModel>(new Repository<InventoryModel>(context));
+var itemService = new CrudServiceAsync<ItemModel>(new Repository<ItemModel>(context));
+
+// Перестворення бази даних
+Console.WriteLine("Перестворюємо базу даних...");
+await context.Database.EnsureDeletedAsync();
+await context.Database.EnsureCreatedAsync();
+Console.WriteLine("База даних створена.\n");
+
+
+// CREATE
+Console.WriteLine("Створюємо тестові дані...");
+
+// Зброя
+var sword = new WeaponModel { Name = "Excalibur", Value = 1000, Damage = 75, WeaponType = "Sword" };
+var axe = new WeaponModel { Name = "Dwarven Axe", Value = 850, Damage = 60, WeaponType = "Axe" };
+var staff = new WeaponModel { Name = "Staff of Wisdom", Value = 950, Damage = 50, WeaponType = "Staff" };
+var dagger = new WeaponModel { Name = "Shadow Dagger", Value = 600, Damage = 40, WeaponType = "Dagger" };
+var bow = new WeaponModel { Name = "Elven Bow", Value = 700, Damage = 55, WeaponType = "Bow" };
+var orb = new WeaponModel { Name = "Orb of Fire", Value = 1100, Damage = 65, WeaponType = "Orb" };
+
+foreach (var w in new[] { sword, axe, staff, dagger, bow, orb })
+    await weaponService.CreateAsync(w);
+
+// Воїни
+var warrior1 = new WarriorModel { Name = "Thorin", Level = 15, Health = 300, Strength = 90, WeaponType = "Axe" };
+var warrior2 = new WarriorModel { Name = "Leonidas", Level = 18, Health = 350, Strength = 95, WeaponType = "Spear" };
+var warrior3 = new WarriorModel { Name = "Aragorn", Level = 20, Health = 320, Strength = 88, WeaponType = "Sword" };
+
+foreach (var w in new[] { warrior1, warrior2, warrior3 })
+    await warriorService.CreateAsync(w);
+
+// Маги
+var mage1 = new MageModel { Name = "Gandalf", Level = 25, Health = 220, Mana = 150, Spell = "Lightning" };
+var mage2 = new MageModel { Name = "Merlin", Level = 22, Health = 200, Mana = 180, Spell = "Fireball" };
+var mage3 = new MageModel { Name = "Morgana", Level = 19, Health = 210, Mana = 160, Spell = "Ice Blast" };
+
+foreach (var m in new[] { mage1, mage2, mage3 })
+    await mageService.CreateAsync(m);
+
+// Інвентар
+var inventories = new List<InventoryModel>
 {
-    static async Task Main()
-    {
-        Console.OutputEncoding = Encoding.UTF8;
-        Console.InputEncoding = Encoding.UTF8;
+    new() { Capacity = 10, CharacterId = warrior1.Id },
+    new() { Capacity = 8, CharacterId = warrior2.Id },
+    new() { Capacity = 12, CharacterId = warrior3.Id },
+    new() { Capacity = 6, CharacterId = mage1.Id },
+    new() { Capacity = 9, CharacterId = mage2.Id },
+    new() { Capacity = 7, CharacterId = mage3.Id },
+};
+foreach (var inv in inventories)
+    await inventoryService.CreateAsync(inv);
 
-        var warriorService = new GenericCrudServiceAsync<Warrior>();
-        var mageService = new GenericCrudServiceAsync<Mage>();
+// Предмети
+var items = new List<ItemModel>
+{
+    new() { Name = "Healing Potion", Value = 50, CharacterId = warrior1.Id },
+    new() { Name = "Shield", Value = 150, CharacterId = warrior1.Id },
+    new() { Name = "Helmet", Value = 120, CharacterId = warrior2.Id },
+    new() { Name = "Armor", Value = 300, CharacterId = warrior3.Id },
+    new() { Name = "Magic Scroll", Value = 200, CharacterId = mage1.Id },
+    new() { Name = "Crystal Shard", Value = 250, CharacterId = mage2.Id },
+    new() { Name = "Ancient Tome", Value = 180, CharacterId = mage3.Id },
+};
+foreach (var item in items)
+    await itemService.CreateAsync(item);
 
-        int totalWarriors = 1000;
-        int totalMages = 1000;
+// Зв’язки між персонажами і зброєю
+warrior1.Weapons.Add(axe);
+warrior2.Weapons.Add(sword);
+warrior3.Weapons.Add(bow);
+mage1.Weapons.Add(staff);
+mage2.Weapons.Add(orb);
+mage3.Weapons.Add(dagger);
 
-        object warriorLock = new object();
-        SemaphoreSlim mageSemaphore = new SemaphoreSlim(5); // максимум 5 потоків одночасно
-        AutoResetEvent warriorsDone = new AutoResetEvent(false);
-        AutoResetEvent magesDone = new AutoResetEvent(false);
+foreach (var w in new[] { warrior1, warrior2, warrior3 })
+    await warriorService.UpdateAsync(w);
 
-        Console.WriteLine("Створення об’єктів у паралельних потоках");
+foreach (var m in new[] { mage1, mage2, mage3 })
+    await mageService.UpdateAsync(m);
 
-        // Паралельне створення воїнів із lock і Monitor
-        Task warriorTask = Task.Run(() =>
-        {
-            Parallel.For(0, totalWarriors, i =>
-            {
-                var w = Warrior.CreateNew();
+await context.SaveChangesAsync();
 
-                // Використання lock
-                lock (warriorLock)
-                {
-                    warriorService.CreateAsync(w).Wait();
-                }
+Console.WriteLine("Створення даних завершено.\n");
 
-                // Демонстрація Monitor (альтернатива lock)
-                bool lockTaken = false;
-                try
-                {
-                    Monitor.Enter(warriorLock, ref lockTaken);
-                    // тут можна робити додаткові операції з колекцією
-                }
-                finally
-                {
-                    if (lockTaken)
-                        Monitor.Exit(warriorLock);
-                }
-            });
 
-            warriorsDone.Set(); // сигнал завершення
-        });
+// READ
+Console.WriteLine("Зчитуємо всі сутності...");
+Console.WriteLine($"  Warriors: {(await warriorService.ReadAllAsync()).Count()}");
+Console.WriteLine($"  Mages: {(await mageService.ReadAllAsync()).Count()}");
+Console.WriteLine($"  Weapons: {(await weaponService.ReadAllAsync()).Count()}");
+Console.WriteLine($"  Inventories: {(await inventoryService.ReadAllAsync()).Count()}");
+Console.WriteLine($"  Items: {(await itemService.ReadAllAsync()).Count()}\n");
 
-        // Паралельне створення магів із SemaphoreSlim
-        Task mageTask = Task.Run(() =>
-        {
-            Parallel.For(0, totalMages, async i =>
-            {
-                await mageSemaphore.WaitAsync();
-                try
-                {
-                    var m = Mage.CreateNew();
-                    await mageService.CreateAsync(m);
-                }
-                finally
-                {
-                    mageSemaphore.Release();
-                }
-            });
+// Виведення всіх даних
+Console.WriteLine("Виводимо воїнів та магів разом із їхніми інвентарями, зброєю та предметами:");
+var allWarriors = await context.Warriors
+    .Include(w => w.Weapons)
+    .Include(w => w.Items)
+    .Include(w => w.Inventory)
+    .ToListAsync();
 
-            magesDone.Set(); // сигнал завершення
-        });
+var allMages = await context.Mages
+    .Include(m => m.Weapons)
+    .Include(m => m.Items)
+    .Include(m => m.Inventory)
+    .ToListAsync();
 
-        // Чекаємо завершення обох потоків
-        WaitHandle.WaitAll(new WaitHandle[] { warriorsDone, magesDone });
-
-        Console.WriteLine("Створення об’єктів завершено.\n");
-
-        // Обчислення статистики
-        var allWarriors = (await warriorService.ReadAllAsync()).ToList();
-        var allMages = (await mageService.ReadAllAsync()).ToList();
-
-        Console.WriteLine("Статистика Warriors");
-        Console.WriteLine($"Min Level: {allWarriors.Min(w => w.Level)}, Max Level: {allWarriors.Max(w => w.Level)}, Avg Level: {allWarriors.Average(w => w.Level):F2}");
-        Console.WriteLine($"Min Health: {allWarriors.Min(w => w.Health)}, Max Health: {allWarriors.Max(w => w.Health)}, Avg Health: {allWarriors.Average(w => w.Health):F2}");
-        Console.WriteLine($"Min Strength: {allWarriors.Min(w => w.Strength)}, Max Strength: {allWarriors.Max(w => w.Strength)}, Avg Strength: {allWarriors.Average(w => w.Strength):F2}");
-
-        Console.WriteLine("\nСтатистика Mages");
-        Console.WriteLine($"Min Level: {allMages.Min(m => m.Level)}, Max Level: {allMages.Max(m => m.Level)}, Avg Level: {allMages.Average(m => m.Level):F2}");
-        Console.WriteLine($"Min Health: {allMages.Min(m => m.Health)}, Max Health: {allMages.Max(m => m.Health)}, Avg Health: {allMages.Average(m => m.Health):F2}");
-        Console.WriteLine($"Min Mana: {allMages.Min(m => m.Mana)}, Max Mana: {allMages.Max(m => m.Mana)}, Avg Mana: {allMages.Average(m => m.Mana):F2}");
-
-        // Асинхронне збереження у JSON
-        string warriorFile = "warriors.json";
-        string mageFile = "mages.json";
-
-        Console.WriteLine("\nЗбереження у файли");
-        bool warriorSaved = await warriorService.SaveAsync(warriorFile);
-        bool mageSaved = await mageService.SaveAsync(mageFile);
-
-        Console.WriteLine(warriorSaved ? $"Warriors збережено до {warriorFile}" : "Помилка збереження Warriors");
-        Console.WriteLine(mageSaved ? $"Mages збережено до {mageFile}" : "Помилка збереження Mages");
-
-        Console.WriteLine("\nЗавершення програми");
-    }
+foreach (var w in allWarriors)
+{
+    Console.WriteLine($"\n  Warrior: {w.Name} (Lvl {w.Level}, HP {w.Health}, STR {w.Strength})");
+    Console.WriteLine($"  Inventory Capacity: {w.Inventory?.Capacity}");
+    Console.WriteLine($"  Weapons: {string.Join(", ", w.Weapons.Select(x => x.Name))}");
+    Console.WriteLine($"  Items: {string.Join(", ", w.Items.Select(x => x.Name))}");
 }
+
+foreach (var m in allMages)
+{
+    Console.WriteLine($"\n  Mage: {m.Name} (Lvl {m.Level}, HP {m.Health}, Mana {m.Mana})");
+    Console.WriteLine($"  Inventory Capacity: {m.Inventory?.Capacity}");
+    Console.WriteLine($"  Weapons: {string.Join(", ", m.Weapons.Select(x => x.Name))}");
+    Console.WriteLine($"  Items: {string.Join(", ", m.Items.Select(x => x.Name))}");
+}
+
+// UPDATE
+Console.WriteLine("\nОновлюємо деякі дані...");
+
+warrior1.Health += 50;
+warrior2.Strength += 10;
+mage3.Mana += 30;
+
+await warriorService.UpdateAsync(warrior1);
+await warriorService.UpdateAsync(warrior2);
+await mageService.UpdateAsync(mage3);
+await context.SaveChangesAsync();
+
+Console.WriteLine("Оновлення даних завершено.\n");
+
+
+// DELETE
+Console.WriteLine("Видаляємо одного мага та одну зброю...");
+
+await mageService.RemoveAsync(mage2);
+await weaponService.RemoveAsync(dagger);
+await context.SaveChangesAsync();
+
+Console.WriteLine("Видалення завершено.");

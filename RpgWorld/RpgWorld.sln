@@ -5,9 +5,13 @@ VisualStudioVersion = 17.14.36511.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Common", "RpgWorld.Common\RpgWorld.Common.csproj", "{FB23F120-94DE-44E7-9295-190FBC498FAE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Console", "RpgWorld.Console\RpgWorld.Console.csproj", "{0EE1F479-CA87-4ECA-B69D-DFB178317ABF}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Tests", "RpgWorld.Tests\RpgWorld.Tests.csproj", "{CA1A6AC6-C978-4E68-B4C1-7B403B48B696}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Infrastructure", "RpgWorld.Infrastructure\RpgWorld.Infrastructure.csproj", "{1F034816-1555-4D51-93DD-364C4AEDE7CA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Console", "RpgWorld.Console\RpgWorld.Console.csproj", "{BAA7145F-C66D-4DC0-8071-CEB16D690376}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RpgWorld.Nosql", "RpgWorld.Nosql\RpgWorld.Nosql.csproj", "{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -19,14 +23,22 @@ Global
 		{FB23F120-94DE-44E7-9295-190FBC498FAE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FB23F120-94DE-44E7-9295-190FBC498FAE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FB23F120-94DE-44E7-9295-190FBC498FAE}.Release|Any CPU.Build.0 = Release|Any CPU
-		{0EE1F479-CA87-4ECA-B69D-DFB178317ABF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{0EE1F479-CA87-4ECA-B69D-DFB178317ABF}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{0EE1F479-CA87-4ECA-B69D-DFB178317ABF}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{0EE1F479-CA87-4ECA-B69D-DFB178317ABF}.Release|Any CPU.Build.0 = Release|Any CPU
 		{CA1A6AC6-C978-4E68-B4C1-7B403B48B696}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{CA1A6AC6-C978-4E68-B4C1-7B403B48B696}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CA1A6AC6-C978-4E68-B4C1-7B403B48B696}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CA1A6AC6-C978-4E68-B4C1-7B403B48B696}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1F034816-1555-4D51-93DD-364C4AEDE7CA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1F034816-1555-4D51-93DD-364C4AEDE7CA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1F034816-1555-4D51-93DD-364C4AEDE7CA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1F034816-1555-4D51-93DD-364C4AEDE7CA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BAA7145F-C66D-4DC0-8071-CEB16D690376}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BAA7145F-C66D-4DC0-8071-CEB16D690376}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BAA7145F-C66D-4DC0-8071-CEB16D690376}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BAA7145F-C66D-4DC0-8071-CEB16D690376}.Release|Any CPU.Build.0 = Release|Any CPU
+		{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{35C0D9AB-AF18-4BE8-B992-D836FECE29DD}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
