@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using RpgWorld.Infrastructure.Models;
 using RpgWorld.Infrastructure.Services;
 using RpgWorld.REST.Models;
@@ -7,6 +8,7 @@ namespace RpgWorld.REST.Controllers
 {
     [ApiController]
     [Route("api/items")]
+    [Authorize] // За замовчуванням всі методи потребують авторизації, якщо не вказано інше
     public class ItemsController : ControllerBase
     {
         private readonly ICrudServiceAsync<ItemModel> _itemService;
@@ -38,7 +40,9 @@ namespace RpgWorld.REST.Controllers
         // CRUD
 
         // GET: /api/items
+        // Дозволяємо перегляд всім (навіть гостям)
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<ItemDto>>> GetAllItems()
         {
             var models = await _itemService.ReadAllAsync();
@@ -46,7 +50,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // GET: /api/items/{id}
+        // Дозволяємо перегляд конкретного предмета всім
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<ItemDto>> GetItemById(Guid id)
         {
             var model = await _itemService.ReadAsync(id);
@@ -55,7 +61,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // POST: /api/items
+        // Створювати предмети можуть Адміни та звичайні Юзери
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<ActionResult<ItemDto>> CreateItem([FromBody] ItemWriteDto dto)
         {
             var newModel = new ItemModel();
@@ -69,7 +77,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // PUT: /api/items/{id}
+        // Редагувати можуть Адміни та звичайні Юзери
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin,User,Moderator")]
         public async Task<IActionResult> UpdateItem(Guid id, [FromBody] ItemWriteDto dto)
         {
             var modelToUpdate = await _itemService.ReadAsync(id);
@@ -84,7 +94,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // DELETE: /api/items/{id}
+        // Видаляти може Адмін та Модератор
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin,Moderator")]
         public async Task<IActionResult> DeleteItem(Guid id)
         {
             var modelToDelete = await _itemService.ReadAsync(id);

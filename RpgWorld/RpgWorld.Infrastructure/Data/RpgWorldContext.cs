@@ -1,9 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using RpgWorld.Infrastructure.Models;
 
 namespace RpgWorld.Infrastructure.Data
 {
-    public class RpgWorldContext : DbContext
+    public class RpgWorldContext : IdentityDbContext<AppUser>
     {
         public DbSet<CharacterModel> Characters { get; set; }
         public DbSet<WarriorModel> Warriors { get; set; }
