@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using RpgWorld.Infrastructure.Models;
 using RpgWorld.Infrastructure.Services;
 using RpgWorld.REST.Models;
@@ -7,6 +8,7 @@ namespace RpgWorld.REST.Controllers
 {
     [ApiController]
     [Route("api/warriors")]
+    [Authorize] // За замовчуванням всі методи потребують авторизації, якщо не вказано інше
     public class WarriorsController : ControllerBase
     {
         private readonly ICrudServiceAsync<WarriorModel> _warriorService;
@@ -18,7 +20,6 @@ namespace RpgWorld.REST.Controllers
         }
 
         // Методи для мапінгу
-
         private WarriorDto MapToDto(WarriorModel model)
         {
             return new WarriorDto
@@ -45,7 +46,9 @@ namespace RpgWorld.REST.Controllers
         // CRUD Операції 
 
         // GET: /api/warriors
+        // Дозволяємо перегляд всім (навіть гостям)
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<WarriorDto>>> GetAllWarriors()
         {
             var models = await _warriorService.ReadAllAsync();
@@ -54,7 +57,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // GET: /api/warriors/{id}
+        // Дозволяємо перегляд конкретного предмета всім
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<WarriorDto>> GetWarriorById(Guid id)
         {
             var model = await _warriorService.ReadAsync(id);
@@ -68,7 +73,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // POST: /api/warriors
+        // Створювати предмети можуть Адміни та звичайні Юзери
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<ActionResult<WarriorDto>> CreateWarrior([FromBody] WarriorWriteDto dto)
         {
             var newModel = new WarriorModel();
@@ -84,7 +91,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // PUT: /api/warriors/{id}
+        // Редагувати можуть Адміни, Юзери та Модератори
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin,User,Moderator")]
         public async Task<IActionResult> UpdateWarrior(Guid id, [FromBody] WarriorWriteDto dto)
         {
             var modelToUpdate = await _warriorService.ReadAsync(id);
@@ -103,7 +112,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // DELETE: /api/warriors/{id}
+        // Видаляти може ТІЛЬКИ Адмін
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteWarrior(Guid id)
         {
             var modelToDelete = await _warriorService.ReadAsync(id);

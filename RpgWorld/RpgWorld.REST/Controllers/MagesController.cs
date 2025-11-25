@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using RpgWorld.Infrastructure.Models;
 using RpgWorld.Infrastructure.Services;
 using RpgWorld.REST.Models;
@@ -7,6 +8,7 @@ namespace RpgWorld.REST.Controllers
 {
     [ApiController]
     [Route("api/mages")]
+    [Authorize] // За замовчуванням всі методи потребують авторизації, якщо не вказано інше
     public class MagesController : ControllerBase
     {
         private readonly ICrudServiceAsync<MageModel> _mageService;
@@ -42,7 +44,9 @@ namespace RpgWorld.REST.Controllers
         // CRUD
 
         // GET: /api/mages
+        // Дозволяємо перегляд всім (навіть гостям)
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<MageDto>>> GetAllMages()
         {
             var models = await _mageService.ReadAllAsync();
@@ -50,7 +54,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // GET: /api/mages/{id}
+        // Дозволяємо перегляд конкретного предмета всім
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<MageDto>> GetMageById(Guid id)
         {
             var model = await _mageService.ReadAsync(id);
@@ -59,7 +65,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // POST: /api/mages
+        // Створювати предмети можуть Адміни та звичайні Юзери
         [HttpPost]
+        [Authorize(Roles = "Admin,User")]
         public async Task<ActionResult<MageDto>> CreateMage([FromBody] MageWriteDto dto)
         {
             var newModel = new MageModel();
@@ -73,7 +81,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // PUT: /api/mages/{id}
+        // Редагувати можуть Адміни, Юзери та Модератори
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin,User,Moderator")]
         public async Task<IActionResult> UpdateMage(Guid id, [FromBody] MageWriteDto dto)
         {
             var modelToUpdate = await _mageService.ReadAsync(id);
@@ -88,7 +98,9 @@ namespace RpgWorld.REST.Controllers
         }
 
         // DELETE: /api/mages/{id}
+        // Видаляти може ТІЛЬКИ Адмін
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteMage(Guid id)
         {
             var modelToDelete = await _mageService.ReadAsync(id);
